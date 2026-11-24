@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      String   @default("VIEWER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Drug {
+  id           String   @id @default(uuid())
+  genericName  String   @unique
+  brandNames   String
+  drugClass    String
+  rxcui        String?
+  associations DrugRashAssociation[]
+  cases        Case[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model RashType {
+  id                  String   @id @default(uuid())
+  name                String   @unique
+  definition          String
+  description         String?
+  typicalDistribution String?
+  verified            String   @default("true")
+  category            String?
+  synonyms            String?
+  associations        DrugRashAssociation[]
+  cases               Case[]
+  terminologyMappings RashTerminology[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+/// Unverified terminology seeds used ONLY for search/normalisation of free-text
+/// morphology input. These never appear in the assessment dropdown and never
+/// drive causality rules until a clinician promotes one to a RashType.
+model RashTerminology {
+  id                 String   @id @default(uuid())
+  seedId             String   @unique
+  canonicalName      String
+  synonyms           String
+  category           String
+  verified           String   @default("false")
+  notes              String?
+  source             String   @default("csv-seed")
+  externalIds        String?
+  mappedRashTypeId   String?
+  mappedRashType     RashType? @relation(fields: [mappedRashTypeId], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([category])
+  @@index([canonicalName])
+}
+
+model DrugRashAssociation {
+  id                         String   @id @default(uuid())
+  drugId                   String
+  rashTypeId               String
+  typicalOnsetMinDays      Int
+  typicalOnsetMaxDays      Int
+  systemicFeaturesExpected String
+  documentedProbabilityLabel String   @map("documented_probability_label")
+  baseProbabilityScore     Float    @map("base_probability_score")
+  rashDetails              String?
+  furtherInvestigation     String?
+  references               String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  drug   Drug     @relation(fields: [drugId], references: [id], onDelete: Cascade)
+  rashType RashType @relation(fields: [rashTypeId], references: [id], onDelete: Cascade)
+
+  @@map("drug_rash_associations")
+}
+
+model Case {
+  id               String   @id @default(uuid())
+  drugId           String?
+  rashTypeId       String?
+  drugIds          String?
+  rashTypeIds      String?
+  systemicSymptoms String
+  durationDays     Int
+  drugStartDate    DateTime
+  rashOnsetDate    DateTime
+  latencyDays      Int
+  computedResult   String
+  createdAt        DateTime @default(now())
+
+  drug     Drug?     @relation(fields: [drugId],     references: [id])
+  rashType RashType? @relation(fields: [rashTypeId], references: [id])
+
+  @@map("cases")
+}
+
+/// Clinician-curated drug pairs that specifically increase CUTANEOUS reaction
+/// risk. Kept separate from general drug-drug interactions because the relevance
+/// here is "does this combination raise the chance of a rash", which general
+/// interaction databases do not express.
+model SkinInteractionRule {
+  id             String   @id @default(uuid())
+  drugAName      String
+  drugBName      String
+  severity       String   @default("moderate")
+  rashRelevance  String?
+  clinicalNote   String?
+  verified       String   @default("false")
+  source         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([drugAName, drugBName])
+  @@map("skin_interaction_rules")
+}

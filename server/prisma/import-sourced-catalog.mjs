@@ -1,4 +1,4 @@
-import { PrismaClient } from "../node_modules/.prisma/postgres/index.js";
+import { PrismaClient } from "@prisma/client";
 import { writeFile } from "node:fs/promises";
 
 const prisma = new PrismaClient();

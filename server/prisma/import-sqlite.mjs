@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { PrismaClient } from "../node_modules/.prisma/postgres/index.js";
+import { PrismaClient } from "@prisma/client";
 import { resolve } from "node:path";
 
 if (!/^postgres(ql)?:/.test(process.env.DATABASE_URL || "")) {

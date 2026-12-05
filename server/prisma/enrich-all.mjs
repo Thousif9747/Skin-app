@@ -20,7 +20,7 @@ const urlMatch = envText.match(/DATABASE_URL="([^"]+)"/);
 if (!urlMatch) throw new Error("DATABASE_URL not found in .env.neon");
 process.env.DATABASE_URL = urlMatch[1];
 
-const { PrismaClient } = await import("../node_modules/.prisma/postgres/index.js");
+const { PrismaClient } = await import("@prisma/client");
 const prisma = new PrismaClient();
 
 const source = fs.readFileSync(path.join(here, "seed-clinical.mjs"), "utf8");

@@ -17,9 +17,16 @@ import { router as drugPatternRoutes } from "./routes/drugPatterns.js";
 
 dotenv.config({ path: [".env.neon", ".env"] });
 
-const { PrismaClient } = /^postgres(?:ql)?:/.test(process.env.DATABASE_URL || "")
-  ? await import("../node_modules/.prisma/postgres/index.js")
-  : await import("@prisma/client");
+// Dynamic bare-specifier import, deliberately AFTER dotenv has run:
+// 1. Prisma's generated client loads .env at import time and would otherwise
+//    pick the local sqlite DATABASE_URL over .env.neon.
+// 2. A relative-path import into node_modules gets bundled by Vercel into ESM
+//    output, where the generated client's __dirname breaks ("__dirname is
+//    not defined"). The bare "@prisma/client" specifier is externalized and
+//    traced as a normal dependency, preserving the CJS generated client.
+// The standard generated client is Postgres (see prisma/postgres/schema.prisma
+// output + the generate:postgres build step).
+const { PrismaClient } = await import("@prisma/client");
 
 const app = express();
 const prisma = new PrismaClient();

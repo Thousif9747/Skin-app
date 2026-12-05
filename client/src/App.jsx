@@ -10,6 +10,7 @@ import PatternsPage from "./pages/PatternsPage";
 import MultiAssessPage from "./pages/MultiAssessPage";
 import PairAssessPage from "./pages/PairAssessPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import LogoReveal from "./components/LogoReveal";
 import PatientSummaryPage from "./pages/PatientSummaryPage";
 
 const linkClass = ({ isActive }) =>
@@ -45,6 +46,7 @@ export default function App() {
 
   return (
     <div className="app-shell min-h-screen bg-slate-50">
+      <LogoReveal />
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
           <Link to="/assess" className="flex min-h-11 items-center gap-2">

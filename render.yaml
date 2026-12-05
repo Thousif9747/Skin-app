@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: mims-derma
+    env: node
+    region: singapore
+    plan: free
+    buildCommand: |
+      npm install --prefix server
+      npm install --prefix client
+      npm run generate:postgres --prefix server
+      npm run build --prefix client
+    startCommand: npm start --prefix server
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: NEON_AUTH_URL
+        sync: false
+      - key: VITE_NEON_AUTH_URL
+        sync: false

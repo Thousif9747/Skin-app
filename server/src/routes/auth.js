@@ -26,7 +26,7 @@ export function createAuth(prisma, authUrl) {
     try {
       const [user] = await prisma.$queryRaw`
         SELECT id, email, name, role FROM neon_auth."user"
-        WHERE id = ${subject}
+        WHERE id = CAST(${subject} AS uuid)
           AND ("banned" IS NOT TRUE OR "banExpires" <= CURRENT_TIMESTAMP)
       `;
       if (!user) return res.status(401).json({ error: "Account unavailable." });

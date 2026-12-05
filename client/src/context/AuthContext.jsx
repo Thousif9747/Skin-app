@@ -10,10 +10,33 @@ const authClient = import.meta.env.MODE !== "demo" && authUrl
   ? createAuthClient(authUrl, { adapter: BetterAuthReactAdapter({ fetchOptions: { credentials: "include" } }) })
   : null;
 
+const isJwt = (value) => typeof value === "string" && value.split(".").length === 3;
+
 async function authHeaders() {
-  const { data, error } = await authClient.token();
-  if (error || !data?.token) throw new Error("Your session has expired. Please sign in again.");
-  return { Authorization: `Bearer ${data.token}` };
+  // Neon SDK injects the JWT into session.token (from the set-auth-jwt response
+  // header), so getSession() is the reliable source cross-origin. Calling the
+  // /token endpoint separately depends on the cross-site session cookie being
+  // sent, which browsers may block — that was returning no token here.
+  const { data: sessionData } = await authClient.getSession();
+  let token = sessionData?.session?.token;
+  if (!isJwt(token)) {
+    try {
+      const fetched = typeof authClient.getToken === "function" ? await authClient.getToken() : null;
+      if (isJwt(fetched?.data?.token)) token = fetched.data.token;
+    } catch {
+      // fall through to legacy token() below
+    }
+  }
+  if (!isJwt(token) && typeof authClient.token === "function") {
+    try {
+      const fetched = await authClient.token();
+      if (isJwt(fetched?.data?.token)) token = fetched.data.token;
+    } catch {
+      // keep whatever session token we have; the check below decides
+    }
+  }
+  if (!isJwt(token)) throw new Error("Your session has expired. Please sign in again.");
+  return { Authorization: `Bearer ${token}` };
 }
 
 async function loadUser() {

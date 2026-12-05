@@ -1,18 +1,5 @@
 import { Router } from "express";
 
-function authMiddleware(req, res, next) {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) return res.status(401).json({ error: "Unauthorized" });
-  try {
-    const decoded = JSON.parse(Buffer.from(token.split(".")[1], "base64").toString());
-    req.user = decoded;
-    if (req.user.role !== "ADMIN") return res.status(403).json({ error: "Forbidden" });
-    next();
-  } catch {
-    return res.status(401).json({ error: "Invalid token" });
-  }
-}
-
 function formatAssoc(assoc) {
   return {
     ...assoc,
@@ -34,9 +21,9 @@ function parseJson(val) {
   try { return JSON.parse(val); } catch { return null; }
 }
 
-export function router(prisma) {
+export function router(prisma, { requireUser, requireAdmin }) {
   const r = Router();
-  r.use(authMiddleware);
+  r.use(requireUser, requireAdmin);
 
   r.get("/", async (req, res) => {
     try {

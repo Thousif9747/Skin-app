@@ -3,11 +3,13 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
   Search, X, Check, Info, Clock3, AlertTriangle, BarChart3,
-  Printer, FileText, Microscope, Stethoscope, BookOpen, ShieldAlert,
+  FileText, Microscope, Stethoscope, BookOpen, ShieldAlert,
 } from "lucide-react";
 import { ApiContext } from "../../context/ApiContext";
 import { AuthContext } from "../../context/AuthContext";
 import Disclaimer from "../../components/Disclaimer";
+import ReportPdfButton from "../../components/ReportPdfButton";
+import AssessmentEvidence from "../../components/AssessmentEvidence";
 import { SingleDrugLabelPanel } from "../../components/InteractionPanel";
 import RashDefinitionTooltip from "../../components/RashDefinitionTooltip";
 import MorphologySearch from "../../components/MorphologySearch";
@@ -21,7 +23,6 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 export default function AssessmentPage() {
   const apiBase = useContext(ApiContext);
   const { isAuthenticated } = useContext(AuthContext);
-  const navigate = useNavigate();
 
   const [drugs, setDrugs] = useState([]);
   const [rashTypes, setRashTypes] = useState([]);
@@ -123,7 +124,18 @@ export default function AssessmentPage() {
         drugStartDate,
         rashOnsetDate,
       });
-      setResult(data);
+      setResult({
+        data,
+        morphology,
+        details: {
+          drug: selectedDrug,
+          rashType: selectedRashType,
+          systemicSymptoms: symptoms,
+          durationDays: duration,
+          drugStartDate,
+          rashOnsetDate,
+        },
+      });
     } catch (err) {
       setResult(null);
       const msg = err?.response?.data?.error;
@@ -136,24 +148,44 @@ export default function AssessmentPage() {
   const showErr = (key) => (touchedSubmit ? errors[key] : "");
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Drug Rash Assessment</h1>
-        <p className="mt-1 max-w-2xl text-slate-600">
-          Estimate whether a medication is associated with a reported cutaneous rash using your editable
-          knowledge base.
-        </p>
+    <div className="space-y-4 sm:space-y-6">
+      <header className="assessment-hero relative isolate flex min-h-40 items-center overflow-hidden rounded-2xl border border-blue-100 sm:min-h-48">
+        <div className="z-10 w-[72%] py-5 pl-4 sm:w-2/3 sm:py-8 sm:pl-8">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">Drug Rash Assessment</h1>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-700 sm:text-base">
+            Assess whether a medication is associated with a reported rash.
+          </p>
+        </div>
+        <img src={`${import.meta.env.BASE_URL}doctor-assessment.webp`} alt="" aria-hidden="true"
+          className="doctor-illustration pointer-events-none absolute bottom-0 right-0 h-[85%] w-[36%] object-contain object-right-bottom sm:right-4 sm:h-full sm:w-[33%]" />
       </header>
 
-      <Notice tone="info" icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}>
-        This tool uses documented drug–rash associations, onset timing and systemic features. It does not
-        diagnose a patient or replace clinical judgment.
-      </Notice>
-
-      <Card className="p-6 no-print">
+      <div className="space-y-4">
+        <aside className="space-y-3 no-print lg:hidden">
+          <nav aria-label="Assessment sections" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
+            {[
+              ["medication", "Medication & rash"],
+              ["clinical-features", "Clinical features"],
+              ["timing", "Timing"],
+            ].map(([id, label], index) => (
+              <button key={id} type="button" onClick={() => {
+                const section = document.getElementById(id);
+                section?.focus({ preventScroll: true });
+                section?.scrollIntoView({ block: "start" });
+              }} className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-center text-xs font-medium text-slate-700 hover:bg-blue-50">
+                <span aria-hidden="true" className="hidden size-6 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-800 sm:grid">{index + 1}</span>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <Notice tone="info" icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}>
+            Uses documented drug–rash associations, onset timing and systemic features. Undocumented pairs receive a clearly labelled class-based estimate. Does not diagnose a patient or replace clinical judgment.
+          </Notice>
+        </aside>
+      <Card className="min-w-0 p-4 no-print sm:p-6">
         <form noValidate onSubmit={onSubmit} className="space-y-8">
           {/* Step 1 */}
-          <section>
+          <section id="medication" tabIndex={-1} className="assessment-section">
             <SectionHeader step={1} title="Medication and rash pattern" description="Select the medication and the closest rash morphology." />
 
             <div className="space-y-5">
@@ -286,7 +318,7 @@ export default function AssessmentPage() {
           </section>
 
           {/* Step 2 */}
-          <section className="border-t border-slate-100 pt-6">
+          <section id="clinical-features" tabIndex={-1} className="assessment-section border-t border-slate-100 pt-6">
             <SectionHeader
               step={2}
               title="Associated clinical features"
@@ -296,7 +328,7 @@ export default function AssessmentPage() {
           </section>
 
           {/* Step 3 */}
-          <section className="border-t border-slate-100 pt-6">
+          <section id="timing" tabIndex={-1} className="assessment-section border-t border-slate-100 pt-6">
             <SectionHeader step={3} title="Timing" description="When did the medication start and when did the rash appear?" />
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -391,13 +423,9 @@ export default function AssessmentPage() {
           )}
         </form>
       </Card>
+      </div>
 
-      {result && (
-        <>
-          <ResultPanel result={result} drug={selectedDrug} rashType={selectedRashType} morphology={morphology} />
-          {selectedDrug && <DrugLabelPanel drug={selectedDrug} />}
-        </>
-      )}
+      {result && <AssessmentReport key={result.data.caseId} assessment={result} />}
 
       {!result && !isAuthenticated && touchedSubmit && hasErrors && (
         <p className="text-center text-sm text-slate-500">
@@ -408,51 +436,66 @@ export default function AssessmentPage() {
   );
 }
 
-function DrugLabelPanel({ drug }) {
+function AssessmentReport({ assessment }) {
   const apiBase = useContext(ApiContext);
   const navigate = useNavigate();
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const drug = assessment.details.drug;
+  const drugId = drug?.id;
+  const [loading, setLoading] = useState(Boolean(drugId));
 
   useEffect(() => {
+    if (!drugId) return;
     let alive = true;
     setLoading(true);
     axios
-      .get(`${apiBase}/drugs/${drug.id}/label`)
+      .get(`${apiBase}/drugs/${drugId}/label`)
       .then((r) => alive && setData(r.data))
       .catch(() => alive && setData({ available: false, status: "unavailable", reason: "Label could not be retrieved." }))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [apiBase, drug.id]);
+  }, [apiBase, drugId]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-slate-900">Interaction & label information</h3>
-        <button
-          onClick={() => navigate(`/multi?drugs=${drug.id}`)}
-          className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-        >
-          Add other medicines
-        </button>
-      </div>
-      <SingleDrugLabelPanel data={data} loading={loading} />
-    </div>
+    <>
+      <ResultPanel result={assessment.data} morphology={assessment.morphology}
+        reportDetails={{
+          ...assessment.details,
+          morphologyVerified: assessment.morphology?.verified,
+          drugLabel: data,
+          drugLabelLoading: loading,
+        }} />
+      {drug && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold text-slate-900">Interaction & label information</h3>
+            <button
+              onClick={() => navigate(`/multi?drugs=${drug.id}`)}
+              className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Add other medicines
+            </button>
+          </div>
+          <SingleDrugLabelPanel data={data} loading={loading} />
+        </div>
+      )}
+    </>
   );
 }
 
-function ResultPanel({ result, drug, rashType, morphology }) {
+function ResultPanel({ result, morphology, reportDetails }) {
+  const navigate = useNavigate();
   const s = styleFor(result.probabilityLabel);
   const documented = result.isDocumented;
   const base = result.details?.baseProbabilityScore;
 
   return (
-    <Card className="print-card p-6">
+    <Card className="print-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-slate-900">Assessment Result</h2>
         <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${s.chip}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
-          {documented ? "Documented association found" : "No documented association found"}
+          {documented ? "Documented association found" : result.isInferred ? "Class-based estimate (not documented)" : "No documented association found"}
         </span>
       </div>
 
@@ -460,12 +503,13 @@ function ResultPanel({ result, drug, rashType, morphology }) {
       <div className={`mt-5 rounded-xl border-2 p-5 ${s.panel}`}>
         <p className="text-sm font-medium uppercase tracking-wide text-slate-600">Probability</p>
         <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{result.probabilityLabel}</p>
-        {documented ? (
+        {(documented || result.isInferred) && result.probabilityScore != null && (
           <p className="mt-1 text-sm font-medium text-slate-700">
             Score: {result.probabilityScore}
             {base != null ? ` / ${base}` : ""}
           </p>
-        ) : (
+        )}
+        {!documented && !result.isInferred && (
           <p className="mt-1 text-sm text-slate-600">
             No score is produced — an undocumented pairing cannot be scored. This is <em>not</em> the same as
             &ldquo;unlikely&rdquo; or &ldquo;unrelated&rdquo;.
@@ -473,13 +517,22 @@ function ResultPanel({ result, drug, rashType, morphology }) {
         )}
       </div>
 
-      {!documented && (
+      {!documented && !result.isInferred && (
         <div className="mt-4">
           <Notice tone="muted" icon={<FileText className="h-5 w-5" aria-hidden="true" />} title="No documented association">
             This drug–rash combination is not currently present in the knowledge base, so the tool cannot estimate a
             probability. An absent record is not evidence against causation — it means the pairing has not been
             documented yet.
             {!result.caseId && <span className="mt-1 block">Consider adding a record in the Admin Panel.</span>}
+          </Notice>
+        </div>
+      )}
+
+      {result.isInferred && (
+        <div className="mt-4">
+          <Notice tone="info" icon={<FileText className="h-5 w-5" aria-hidden="true" />} title="Class-based estimate">
+            {result.evidenceBasis || "Estimated from documented records for this drug class."} This is an estimate,
+            not a documented drug–rash association, and it has not been clinically validated. Clinician review is advised.
           </Notice>
         </div>
       )}
@@ -492,7 +545,9 @@ function ResultPanel({ result, drug, rashType, morphology }) {
         <p className="mt-1 text-sm text-slate-700">
           {documented
             ? `A knowledge-base record exists for ${result.details.drugName} with ${result.details.rashTypeName}.`
-            : "No knowledge-base record exists for this drug and rash pattern."}
+            : result.isInferred
+              ? `No direct record exists for ${result.details.drugName} with ${result.details.rashTypeName}; the result is estimated from records for the same drug class.`
+              : "No knowledge-base record exists for this drug and rash pattern."}
         </p>
       </div>
 
@@ -615,13 +670,9 @@ function ResultPanel({ result, drug, rashType, morphology }) {
         </div>
       )}
 
+      <AssessmentEvidence result={result} details={reportDetails} />
       <div className="mt-5 flex flex-wrap gap-3 no-print">
-        <button
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-900"
-        >
-          <Printer className="h-4 w-4" aria-hidden="true" /> Print / save as PDF
-        </button>
+        <ReportPdfButton result={result} details={reportDetails} />
         <button
           onClick={() => navigate("/cases")}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { ApiContext } from "../context/ApiContext";
 import Disclaimer from "../components/Disclaimer";
+import ReportPdfButton from "../components/ReportPdfButton";
 import { Card, Notice, Stat, styleFor, Spinner } from "../components/ui";
 
 export default function PatternsPage() {
@@ -100,12 +101,12 @@ export default function PatternsPage() {
           {index.length === 0 ? (
             <p className="text-sm text-slate-500">No drugs yet.</p>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {index.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => { setQ(d.genericName); run(d.genericName); }}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2.5 text-left transition hover:border-blue-400 hover:bg-blue-50"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2.5 text-left transition hover:border-blue-400 hover:bg-blue-50"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-slate-900">{d.genericName}</span>
@@ -140,6 +141,10 @@ export default function PatternsPage() {
 
       {data?.drugs?.map((drug) => (
         <Card key={drug.id} className="p-5">
+          <div className="mb-4">
+            <ReportPdfButton result={{ patterns: drug.patterns }}
+              details={{ drug, isDemo: import.meta.env.MODE === "demo" }} />
+          </div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">

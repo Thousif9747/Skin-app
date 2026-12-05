@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { assess } from "../utils/scoringEngine.js";
+import { buildClassPriors, inferAssociation } from "../utils/classPriors.js";
 
 export function router(prisma) {
   const r = Router();
@@ -38,10 +39,26 @@ export function router(prisma) {
           })
         : null;
 
+      // When there is no documented pair, fall back to a clearly-labelled
+      // class-based estimate so every drug/rash combination can be scored.
+      let inference = null;
+      let inferredRashType = null;
+      if (!association) {
+        const [drug, rashType] = await Promise.all([
+          prisma.drug.findUnique({ where: { id: drugId } }),
+          rashTypeId ? prisma.rashType.findUnique({ where: { id: rashTypeId } }) : null,
+        ]);
+        inferredRashType = rashType;
+        if (drug && rashType) {
+          inference = inferAssociation(await buildClassPriors(prisma), drug, rashType);
+        }
+      }
+
       const latencyDays = Math.round((rashOnset - drugStart) / (1000 * 60 * 60 * 24));
 
       const result = assess({
         association,
+        inference,
         drugStartDate: drugStart,
         rashOnsetDate: rashOnset,
         systemicSymptoms,
@@ -52,7 +69,7 @@ export function router(prisma) {
       const resolution = {
         enteredMorphology,
         matchedBy: rashTypeId ? (enteredMorphology ? "curated-term-after-search" : "direct-selection") : "unmatched-free-text",
-        resolvedTerm: association?.rashType?.name || resolvedMorphology || enteredMorphology || null,
+        resolvedTerm: association?.rashType?.name || inferredRashType?.name || resolvedMorphology || enteredMorphology || null,
         needsReview: !association,
       };
 

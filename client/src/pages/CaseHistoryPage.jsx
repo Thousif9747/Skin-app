@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useContext } from "react";
 import axios from "axios";
-import { Search, Clock3, Microscope, FileText, Filter } from "lucide-react";
+import { Search, Clock3, Microscope, FileText, Filter, Download } from "lucide-react";
 import { format } from "date-fns";
 import { ApiContext } from "../context/ApiContext";
 import Disclaimer from "../components/Disclaimer";
+import ReportPdfButton from "../components/ReportPdfButton";
 import { Card, Notice, styleFor, Spinner } from "../components/ui";
 
 const LABELS = ["Certain", "Probable", "Possible", "Unlikely", "Unrelated", "Unknown / Not established"];
@@ -13,6 +14,8 @@ export default function CaseHistoryPage() {
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [q, setQ] = useState("");
   const [label, setLabel] = useState("");
   const [from, setFrom] = useState("");
@@ -41,6 +44,22 @@ export default function CaseHistoryPage() {
 
   const reset = () => { setQ(""); setLabel(""); setFrom(""); setTo(""); };
 
+  async function downloadAll() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const [{ data }, { downloadCaseReports }] = await Promise.all([
+        axios.get(`${apiBase}/cases/export`),
+        import("../reports/caseReportArchive"),
+      ]);
+      if (!(await downloadCaseReports(data))) setExportError("There are no saved reports to download.");
+    } catch {
+      setExportError("Could not download the reports. Try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header>
@@ -48,9 +67,26 @@ export default function CaseHistoryPage() {
         <p className="mt-1 text-slate-600">Every assessment you run is stored here as an audit trail.</p>
       </header>
 
+      {cases.length > 0 && (
+        <section aria-label="Bulk report downloads">
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-4 no-print">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Export all reports</h2>
+              <p className="mt-1 text-sm text-slate-600">One PDF per saved assessment in a ZIP file. Includes cases outside the current filters.</p>
+            </div>
+            <button type="button" onClick={downloadAll} disabled={exporting}
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-900 disabled:opacity-60">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {exporting ? "Preparing ZIP…" : "Download all PDFs"}
+            </button>
+            {exportError && <p role="alert" className="w-full text-sm text-red-700">{exportError}</p>}
+          </Card>
+        </section>
+      )}
+
       <Card className="p-4 no-print">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative lg:col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             <input
               value={q}
@@ -64,10 +100,15 @@ export default function CaseHistoryPage() {
             <option value="">All probabilities</option>
             {LABELS.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
-          <div className="flex items-center gap-2">
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="field-input" aria-label="From date" />
-            <span className="text-slate-400">–</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="field-input" aria-label="To date" />
+          <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+            <label className="min-w-0 text-sm font-medium text-slate-700">
+              From date
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="field-input mt-1" />
+            </label>
+            <label className="min-w-0 text-sm font-medium text-slate-700">
+              To date
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="field-input mt-1" />
+            </label>
           </div>
         </div>
         {(q || label || from || to) && (
@@ -145,6 +186,11 @@ export default function CaseHistoryPage() {
                         <p className="mt-1 text-sm leading-5 text-slate-700">{r.systemicNote}</p>
                       </div>
                     )}
+                  </div>
+                )}
+                {c.computedResult && (
+                  <div className="mt-3">
+                    <ReportPdfButton result={r} details={c} />
                   </div>
                 )}
               </Card>

@@ -3,17 +3,26 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./context/AuthContext";
-import { ApiContext } from "./context/ApiContext";
 import "./index.css";
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ApiContext.Provider value="http://localhost:3001/api">
+const demo = import.meta.env.MODE === "demo";
+function render() {
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <AuthProvider>
           <App />
-        </ApiContext.Provider>
-      </AuthProvider>
-    </BrowserRouter>
-  </React.StrictMode>
-);
+        </AuthProvider>
+      </BrowserRouter>
+    </React.StrictMode>
+  );
+}
+
+if (demo) {
+  import("./demo/demoApi").then(({ installDemoApi }) => {
+    installDemoApi();
+    render();
+  });
+} else {
+  render();
+}

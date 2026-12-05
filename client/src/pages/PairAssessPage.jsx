@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, X, AlertTriangle, Clock3, ShieldAlert, Info, ShieldCheck } from "lucide-react";
 import { ApiContext } from "../context/ApiContext";
 import Disclaimer from "../components/Disclaimer";
+import ReportPdfButton from "../components/ReportPdfButton";
 import { Card, Notice, Field, styleFor } from "../components/ui";
 
 const SYMPTOM_OPTIONS = [
@@ -102,7 +103,10 @@ export default function PairAssessPage() {
         drugStartDate,
         rashOnsetDate,
       });
-      setResult(data);
+      setResult({
+        ...data,
+        reportDetails: { ...data.reportDetails, drugStartDate, rashOnsetDate, durationDays: duration, systemicSymptoms },
+      });
     } catch (err) {
       setResult(null);
       setError(err?.response?.data?.error || "Assessment failed.");
@@ -144,7 +148,7 @@ export default function PairAssessPage() {
                   placeholder="Search drug A by generic or brand name..."
                   value={searchA}
                   onChange={(e) => setSearchA(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full min-h-11 rounded-lg border border-slate-300 py-2.5 pl-10 pr-4 text-base shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
                 />
               )}
@@ -181,7 +185,7 @@ export default function PairAssessPage() {
                   placeholder="Search drug B by generic or brand name..."
                   value={searchB}
                   onChange={(e) => setSearchB(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full min-h-11 rounded-lg border border-slate-300 py-2.5 pl-10 pr-4 text-base shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
                 />
               )}
@@ -204,7 +208,7 @@ export default function PairAssessPage() {
             <select
               value={rashTypeId}
               onChange={(e) => setRashTypeId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-2 shadow-sm focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-11 rounded-lg border border-slate-300 p-2 text-base shadow-sm focus:ring-2 focus:ring-blue-500"
               required
             >
               <option value="">Select rash morphology...</option>
@@ -237,10 +241,10 @@ export default function PairAssessPage() {
               </div>
             </Field>
             <Field label="Drug Start Date" error={dateError}>
-              <input type="date" value={drugStartDate} onChange={(e) => setDrugStartDate(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2 shadow-sm focus:ring-2 focus:ring-blue-500" required />
+              <input type="date" value={drugStartDate} onChange={(e) => setDrugStartDate(e.target.value)} className="w-full min-h-11 rounded-lg border border-slate-300 p-2 text-base shadow-sm focus:ring-2 focus:ring-blue-500" required />
             </Field>
             <Field label="Rash Onset Date" error={dateError}>
-              <input type="date" value={rashOnsetDate} onChange={(e) => setRashOnsetDate(e.target.value)} className="w-full rounded-lg border border-slate-300 p-2 shadow-sm focus:ring-2 focus:ring-blue-500" required />
+              <input type="date" value={rashOnsetDate} onChange={(e) => setRashOnsetDate(e.target.value)} className="w-full min-h-11 rounded-lg border border-slate-300 p-2 text-base shadow-sm focus:ring-2 focus:ring-blue-500" required />
             </Field>
           </section>
 
@@ -296,6 +300,12 @@ export default function PairAssessPage() {
               {p.latencyDays != null && <p><span className="font-semibold">Latency:</span> {p.latencyDays} days</p>}
             </div>
 
+            {p.isInferred && (
+              <p className="mt-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">
+                {p.evidenceBasis || `Class-based estimate for ${p.estimatedFor || "this drug"}, not a documented association.`} Not clinically validated.
+              </p>
+            )}
+
             {result.chronology && (
               <p className="mt-3 text-sm leading-6 text-slate-700">{result.chronology}</p>
             )}
@@ -335,6 +345,7 @@ export default function PairAssessPage() {
             )}
           </Card>
 
+          <ReportPdfButton result={result} details={result.reportDetails} />
           <Disclaimer />
         </div>
       )}

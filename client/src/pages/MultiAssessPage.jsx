@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { ApiContext } from "../context/ApiContext";
 import Disclaimer from "../components/Disclaimer";
+import ReportPdfButton from "../components/ReportPdfButton";
+import AssessmentEvidence from "../components/AssessmentEvidence";
 import ClinicalFeaturePicker from "../components/ClinicalFeaturePicker";
 import InteractionPanel from "../components/InteractionPanel";
 import MorphologySearch from "../components/MorphologySearch";
@@ -94,7 +96,10 @@ export default function MultiAssessPage() {
         drugStartDate: start,
         rashOnsetDate: onset,
       });
-      setResult(data);
+      setResult({
+        data,
+        details: { drugStartDate: start, rashOnsetDate: onset, systemicSymptoms: symptoms, durationDays: duration },
+      });
     } catch (err) {
       setResult(null);
       setError(err?.response?.data?.error || "Assessment failed.");
@@ -258,12 +263,12 @@ export default function MultiAssessPage() {
         </form>
       </Card>
 
-      {result && <MultiResult r={result} />}
+      {result && <MultiResult r={result.data} reportDetails={result.details} />}
     </div>
   );
 }
 
-function MultiResult({ r }) {
+function MultiResult({ r, reportDetails }) {
   const s = styleFor(r.combined?.label);
   const documented = r.pairs.filter((p) => p.isDocumented);
   const skinPairs = (r.interactions || []).filter((i) => i.skinRelevant);
@@ -308,8 +313,8 @@ function MultiResult({ r }) {
 
       {/* ranked pairs */}
       <div className="mt-5">
-        <h3 className="text-base font-semibold text-slate-900">All combinations ({r.documentedPairs} documented of {r.totalPairs})</h3>
-        <div className="mt-2 overflow-hidden rounded-lg border border-slate-200">
+        <h3 className="text-base font-semibold text-slate-900">All combinations ({r.documentedPairs} documented, {r.inferredPairs ?? 0} estimated of {r.totalPairs})</h3>
+        <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200" tabIndex={0} role="region" aria-label="Drug and rash combinations">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -332,6 +337,9 @@ function MultiResult({ r }) {
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${ps.chip}`}>
                         {p.probabilityLabel}{p.probabilityScore != null ? ` · ${p.probabilityScore}` : ""}
                       </span>
+                      {p.isInferred && (
+                        <span className="ml-1 text-xs text-amber-700" title={p.evidenceBasis || "Class-based estimate, not documented"}>est.</span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -351,6 +359,12 @@ function MultiResult({ r }) {
         />
       </div>
 
+      <div className="mt-5">
+        <AssessmentEvidence result={r} details={reportDetails} />
+      </div>
+      <div className="mt-5">
+        <ReportPdfButton result={r} details={reportDetails} />
+      </div>
       <Disclaimer />
     </Card>
   );

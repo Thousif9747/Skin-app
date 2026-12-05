@@ -35,11 +35,15 @@ function parseJson(val) {
 }
 
 export function assess(params) {
-  const { association, drugStartDate, rashOnsetDate, systemicSymptoms } = params;
+  const { association, inference, drugStartDate, rashOnsetDate, systemicSymptoms } = params;
+  // An inferred (class-based) record is scored with exactly the same rules as a
+  // documented one; it is marked as an estimate in the returned metadata.
+  const record = association || inference;
 
-  if (!association) {
+  if (!record) {
     return {
       isDocumented: false,
+      isInferred: false,
       probabilityLabel: "Unknown / Not established",
       probabilityScore: 0,
       level: -1,
@@ -55,7 +59,7 @@ export function assess(params) {
   }
 
   const latencyDays = Math.round((rashOnsetDate - drugStartDate) / (1000 * 60 * 60 * 24));
-  const expectedFeatures = parseList(association.systemicFeaturesExpected);
+  const expectedFeatures = parseList(record.systemicFeaturesExpected);
   const enteredFeatures = Array.isArray(systemicSymptoms) ? systemicSymptoms : parseList(systemicSymptoms);
   const enteredSet = new Set(enteredFeatures.map((f) => String(f).trim().toLowerCase()));
 
@@ -68,7 +72,7 @@ export function assess(params) {
     else unsatisfiedFeatures.push(exp);
   }
   const isSystemicMatch = overlappingFeatures.length > 0;
-  const { typicalOnsetMinDays, typicalOnsetMaxDays, documentedProbabilityLabel, baseProbabilityScore, rashDetails, furtherInvestigation, references, drug, rashType } = association;
+  const { typicalOnsetMinDays, typicalOnsetMaxDays, documentedProbabilityLabel, baseProbabilityScore, rashDetails, furtherInvestigation, references, drug, rashType } = record;
 
   const isChronologyMatch = latencyDays >= typicalOnsetMinDays && latencyDays <= typicalOnsetMaxDays;
   let level = PROBABILITY_LEVELS.indexOf(documentedProbabilityLabel);
@@ -103,7 +107,11 @@ export function assess(params) {
   const probabilityScore = Math.round(baseProbabilityScore * scoreMultiplier * 100) / 100;
 
   return {
-    isDocumented: true,
+    isDocumented: Boolean(association),
+    isInferred: Boolean(!association && inference),
+    evidenceBasis: inference?.basis || null,
+    inferenceScope: inference?.scope || null,
+    inferenceSampleSize: inference?.sampleSize ?? null,
     probabilityLabel,
     probabilityScore,
     level,
@@ -118,6 +126,8 @@ export function assess(params) {
       systemicFeaturesExpected: expectedFeatures,
       baseProbabilityScore,
       documentedProbabilityLabel,
+      isInferred: Boolean(!association && inference),
+      evidenceBasis: inference?.basis || null,
     },
     furtherInvestigation,
     references: parseJson(references),

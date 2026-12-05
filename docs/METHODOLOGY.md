@@ -58,10 +58,12 @@ Every association record carries these fields, each authored by a clinician:
 | `rashDetails`, `furtherInvestigation` | Narrative clinical guidance | — |
 | `references` | Literature citations | PMID 20010267 |
 
-**This is the evidentiary basis of the whole system.** If no record exists for a
-given drug + morphology pair, the system returns *"Unknown / Not established"* and
-produces no score. It does not extrapolate, and it does not assign a low score to
-an unrecorded pair.
+**This is the evidentiary basis of the whole system.** When a direct record
+exists for a drug + morphology pair it is always used. If no record exists, the
+system derives a **class-based estimate** from documented records for other drugs
+in the same class (see §3.6). This estimate is clearly labelled in the UI, the
+PDF and the API as `isInferred: true`; it is never presented as a documented
+association.
 
 ### 2.2 Supporting — terminology seeds
 
@@ -185,21 +187,31 @@ The base score is **never increased** above the clinician's stored value. An
 upgrade can restore the base score but cannot exceed it. This means the output
 can never be more confident than the underlying knowledge-base record.
 
-### 3.6 No-record branch
+### 3.6 No-record branch — class-based estimate
 
-If no association exists for the drug + morphology pair:
+If no association exists for the drug + morphology pair, `classPriors.js`
+builds a synthetic record from the knowledge base:
+
+1. Look for documented pairs of **the same drug class + same morphology**;
+   use their modal label, mean base score, onset-window envelope and the union
+   of their expected systemic features.
+2. Otherwise use documented pairs of the **same class, other morphologies**.
+3. Otherwise use a broad reference prior.
+
+That synthetic record is scored with the **same rules as a documented pair**,
+so timing and systemic features still adjust the result. The response is marked:
 
 ```
 isDocumented    = false
-probabilityLabel = "Unknown / Not established"
-probabilityScore = 0
-all narrative fields = null
+isInferred      = true
+evidenceBasis   = "<how the estimate was derived>"
+probabilityLabel / probabilityScore = calculated estimate
 ```
 
-**A score of zero here does not mean "unlikely" or "unrelated".** It means no
-opinion is held. The interface states this explicitly and does not apply
-probability colour-coding to this state, because the absence of a record is not
-evidence against causation — it is an absence of documentation.
+Absence of a record is still **not evidence against causation**. Every inferred
+result is labelled as an estimate, is not clinically validated, and is flagged
+for clinician review. A true "Unknown / Not established" with score 0 is only
+returned when neither a drug nor a morphology can be resolved at all.
 
 ---
 
@@ -300,8 +312,8 @@ Stated explicitly because these are the common misreadings:
   statistical modelling, and no natural-language inference.
 - It does **not** consult external drug–adverse-effect data. No external source
   participates in the score.
-- It does **not** assign a probability to an undocumented pair, and does not treat
-  absence of a record as evidence against causation.
+- It does **not** present a class-based estimate as a documented association, and
+  does not treat absence of a record as evidence against causation.
 - It does **not** replace clinical judgement, and is not a substitute for
   examination, history-taking, or investigation.
 
@@ -334,6 +346,7 @@ dechallenge/rechallenge captured, is the recommended next development.
 | Onset windows | Literature ranges, approximate | Not clinician-verified |
 | Morphology terms + synonyms (178) | Client-supplied CSV | Client-supplied, marked unverified for causality |
 | Drug names and classes (48) | Standard international nomenclature | Brand names illustrative |
+| Class-based estimates (§3.6) | Aggregated from the 64 documented pairs above | Unverified — always labelled as estimates |
 | Expected systemic features (11 options) | Client-directed vocabulary | Client-approved |
 | Scoring rules (§3) | Fixed rules, no data dependence | Deterministic, unit-tested by worked example |
 | External terminology | BioPortal (NCIT, FMA, RxNorm) | Terminology only — no effect on probability |

@@ -1,0 +1,294 @@
+{
+  "retrievedAt": "2026-12-02T06:18:47.766Z",
+  "drugs": [
+    {
+      "name": "ampicillin",
+      "rxcui": "733",
+      "canonicalName": "ampicillin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=ampicillin&search=0"
+    },
+    {
+      "name": "cephalexin",
+      "rxcui": "2231",
+      "canonicalName": "cephalexin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=cephalexin&search=0"
+    },
+    {
+      "name": "ceftriaxone",
+      "rxcui": "2193",
+      "canonicalName": "ceftriaxone",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=ceftriaxone&search=0"
+    },
+    {
+      "name": "cefaclor",
+      "rxcui": "2176",
+      "canonicalName": "cefaclor",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=cefaclor&search=0"
+    },
+    {
+      "name": "sulfamethoxazole",
+      "rxcui": "10180",
+      "canonicalName": "sulfamethoxazole",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=sulfamethoxazole&search=0"
+    },
+    {
+      "name": "trimethoprim",
+      "rxcui": "10829",
+      "canonicalName": "trimethoprim",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=trimethoprim&search=0"
+    },
+    {
+      "name": "doxycycline",
+      "rxcui": "3640",
+      "canonicalName": "doxycycline",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=doxycycline&search=0"
+    },
+    {
+      "name": "minocycline",
+      "rxcui": "6980",
+      "canonicalName": "minocycline",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=minocycline&search=0"
+    },
+    {
+      "name": "ciprofloxacin",
+      "rxcui": "2551",
+      "canonicalName": "ciprofloxacin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=ciprofloxacin&search=0"
+    },
+    {
+      "name": "rifampin",
+      "rxcui": "9384",
+      "canonicalName": "rifampin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=rifampin&search=0"
+    },
+    {
+      "name": "vancomycin",
+      "rxcui": "11124",
+      "canonicalName": "vancomycin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=vancomycin&search=0"
+    },
+    {
+      "name": "clindamycin",
+      "rxcui": "2582",
+      "canonicalName": "clindamycin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=clindamycin&search=0"
+    },
+    {
+      "name": "metronidazole",
+      "rxcui": "6922",
+      "canonicalName": "metronidazole",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=metronidazole&search=0"
+    },
+    {
+      "name": "naproxen",
+      "rxcui": "7258",
+      "canonicalName": "naproxen",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=naproxen&search=0"
+    },
+    {
+      "name": "aspirin",
+      "rxcui": "1191",
+      "canonicalName": "aspirin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=aspirin&search=0"
+    },
+    {
+      "name": "diclofenac",
+      "rxcui": "3355",
+      "canonicalName": "diclofenac",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=diclofenac&search=0"
+    },
+    {
+      "name": "acetaminophen",
+      "rxcui": "161",
+      "canonicalName": "acetaminophen",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=acetaminophen&search=0"
+    },
+    {
+      "name": "captopril",
+      "rxcui": "1998",
+      "canonicalName": "captopril",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=captopril&search=0"
+    },
+    {
+      "name": "enalapril",
+      "rxcui": "3827",
+      "canonicalName": "enalapril",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=enalapril&search=0"
+    },
+    {
+      "name": "lisinopril",
+      "rxcui": "29046",
+      "canonicalName": "lisinopril",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=lisinopril&search=0"
+    },
+    {
+      "name": "carbamazepine",
+      "rxcui": "2002",
+      "canonicalName": "carbamazepine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=carbamazepine&search=0"
+    },
+    {
+      "name": "phenytoin",
+      "rxcui": "8183",
+      "canonicalName": "phenytoin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=phenytoin&search=0"
+    },
+    {
+      "name": "lamotrigine",
+      "rxcui": "28439",
+      "canonicalName": "lamotrigine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=lamotrigine&search=0"
+    },
+    {
+      "name": "oxcarbazepine",
+      "rxcui": "32624",
+      "canonicalName": "oxcarbazepine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=oxcarbazepine&search=0"
+    },
+    {
+      "name": "phenobarbital",
+      "rxcui": "8134",
+      "canonicalName": "phenobarbital",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=phenobarbital&search=0"
+    },
+    {
+      "name": "hydrochlorothiazide",
+      "rxcui": "5487",
+      "canonicalName": "hydrochlorothiazide",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=hydrochlorothiazide&search=0"
+    },
+    {
+      "name": "furosemide",
+      "rxcui": "4603",
+      "canonicalName": "furosemide",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=furosemide&search=0"
+    },
+    {
+      "name": "amiodarone",
+      "rxcui": "703",
+      "canonicalName": "amiodarone",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=amiodarone&search=0"
+    },
+    {
+      "name": "chloroquine",
+      "rxcui": "2393",
+      "canonicalName": "chloroquine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=chloroquine&search=0"
+    },
+    {
+      "name": "hydroxychloroquine",
+      "rxcui": "5521",
+      "canonicalName": "hydroxychloroquine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=hydroxychloroquine&search=0"
+    },
+    {
+      "name": "chlorpromazine",
+      "rxcui": "2403",
+      "canonicalName": "chlorpromazine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=chlorpromazine&search=0"
+    },
+    {
+      "name": "lithium",
+      "rxcui": "6448",
+      "canonicalName": "lithium",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=lithium&search=0"
+    },
+    {
+      "name": "isotretinoin",
+      "rxcui": "6064",
+      "canonicalName": "isotretinoin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=isotretinoin&search=0"
+    },
+    {
+      "name": "warfarin",
+      "rxcui": "11289",
+      "canonicalName": "warfarin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=warfarin&search=0"
+    },
+    {
+      "name": "methotrexate",
+      "rxcui": "6851",
+      "canonicalName": "methotrexate",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=methotrexate&search=0"
+    },
+    {
+      "name": "cyclosporine",
+      "rxcui": "3008",
+      "canonicalName": "cyclosporine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=cyclosporine&search=0"
+    },
+    {
+      "name": "prednisolone",
+      "rxcui": "8638",
+      "canonicalName": "prednisolone",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=prednisolone&search=0"
+    },
+    {
+      "name": "morphine",
+      "rxcui": "7052",
+      "canonicalName": "morphine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=morphine&search=0"
+    },
+    {
+      "name": "codeine",
+      "rxcui": "2670",
+      "canonicalName": "codeine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=codeine&search=0"
+    },
+    {
+      "name": "omeprazole",
+      "rxcui": "7646",
+      "canonicalName": "omeprazole",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=omeprazole&search=0"
+    },
+    {
+      "name": "nitrofurantoin",
+      "rxcui": "7454",
+      "canonicalName": "nitrofurantoin",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=nitrofurantoin&search=0"
+    },
+    {
+      "name": "nevirapine",
+      "rxcui": "53654",
+      "canonicalName": "nevirapine",
+      "source": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=nevirapine&search=0"
+    }
+  ],
+  "skipped": [
+    "valproic acid"
+  ],
+  "rashPatterns": [
+    {
+      "name": "Angioedema",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "AGEP (acute generalized exanthematous pustulosis)",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "Lichenoid eruption",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "Photosensitive eruption",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "Bullous drug eruption",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "Drug-induced lupus erythematosus",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "Cutaneous small-vessel vasculitis",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    },
+    {
+      "name": "Pigmentation changes",
+      "source": "https://dermnetnz.org/topics/drug-eruptions"
+    }
+  ]
+}

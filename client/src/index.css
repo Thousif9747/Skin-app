@@ -16,7 +16,7 @@
 
 @layer components {
   .field-input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900
            shadow-sm transition placeholder:text-slate-400
            focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100;
   }
@@ -25,6 +25,38 @@
   }
   .field-error {
     @apply mt-1.5 flex items-start gap-1.5 text-sm text-red-600;
+  }
+}
+
+.assessment-hero {
+  background: radial-gradient(ellipse at 95% 20%, #dbeafe, transparent 65%), #eff6ff;
+}
+
+.assessment-section {
+  scroll-margin-top: 5rem;
+}
+
+.doctor-illustration {
+  transform-origin: center bottom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .doctor-illustration {
+    animation: doctor-greeting 900ms ease-in-out both;
+  }
+}
+
+@keyframes doctor-greeting {
+  45% { transform: translateY(3px) rotate(-2deg); }
+}
+
+@media screen {
+  .app-shell {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

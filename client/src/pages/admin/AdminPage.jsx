@@ -4,6 +4,7 @@ import {
   Plus, Trash2, Pencil, Search, X, AlertTriangle, Check, Link2,
 } from "lucide-react";
 import { ApiContext } from "../../context/ApiContext";
+import { AuthContext } from "../../context/AuthContext";
 import Disclaimer from "../../components/Disclaimer";
 import { Card, SectionHeader, Field, Notice, Stat, styleFor, Spinner } from "../../components/ui";
 
@@ -15,13 +16,9 @@ const EMPTY_ASSOC = {
   rashDetails: "", furtherInvestigation: "", references: "[]",
 };
 
-function authHeaders() {
-  const t = localStorage.getItem("token");
-  return t ? { Authorization: `Bearer ${t}` } : {};
-}
-
 export default function AdminPage() {
   const apiBase = useContext(ApiContext);
+  const { authHeaders } = useContext(AuthContext);
   const [tab, setTab] = useState("associations");
   const [drugs, setDrugs] = useState([]);
   const [rashTypes, setRashTypes] = useState([]);
@@ -41,7 +38,7 @@ export default function AdminPage() {
       const [d, r, a] = await Promise.all([
         axios.get(`${apiBase}/drugs`),
         axios.get(`${apiBase}/rash-types`),
-        axios.get(`${apiBase}/associations`, { headers: authHeaders() }),
+        axios.get(`${apiBase}/associations`, { headers: await authHeaders() }),
       ]);
       setDrugs(d.data);
       setRashTypes(r.data);
@@ -51,7 +48,7 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiBase]);
+  }, [apiBase, authHeaders]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -68,8 +65,9 @@ export default function AdminPage() {
 
   const saveAssoc = async (payload, id) => {
     try {
-      if (id) await axios.put(`${apiBase}/associations/${id}`, payload, { headers: authHeaders() });
-      else await axios.post(`${apiBase}/associations`, payload, { headers: authHeaders() });
+      const headers = await authHeaders();
+      if (id) await axios.put(`${apiBase}/associations/${id}`, payload, { headers });
+      else await axios.post(`${apiBase}/associations`, payload, { headers });
       await load();
       setEditing(null);
       flash(id ? "Association updated." : "Association created.");
@@ -80,7 +78,7 @@ export default function AdminPage() {
 
   const remove = async (id) => {
     try {
-      await axios.delete(`${apiBase}/associations/${id}`, { headers: authHeaders() });
+      await axios.delete(`${apiBase}/associations/${id}`, { headers: await authHeaders() });
       await load();
       flash("Association deleted.");
     } catch (e) {

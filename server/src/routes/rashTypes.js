@@ -32,7 +32,7 @@ function seedCandidates(terms) {
   }));
 }
 
-export function router(prisma) {
+export function router(prisma, { requireUser, requireAdmin }) {
   const r = Router();
 
   /** Load the full candidate pool once per request batch. */
@@ -133,17 +133,7 @@ export function router(prisma) {
   });
 
   /** Promote a seed term into a curated rash_type (admin action). */
-  r.post("/promote/:seedId", async (req, res) => {
-    const token = req.headers.authorization?.split(" ")[1];
-    if (!token) return res.status(401).json({ error: "Unauthorized" });
-    let role = null;
-    try {
-      role = JSON.parse(Buffer.from(token.split(".")[1], "base64").toString()).role;
-    } catch {
-      return res.status(401).json({ error: "Invalid token" });
-    }
-    if (role !== "ADMIN") return res.status(403).json({ error: "Forbidden" });
-
+  r.post("/promote/:seedId", requireUser, requireAdmin, async (req, res) => {
     try {
       const term = await prisma.rashTerminology.findUnique({ where: { seedId: req.params.seedId } });
       if (!term) return res.status(404).json({ error: "Seed term not found" });

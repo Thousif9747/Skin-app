@@ -2,7 +2,6 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
-import { PrismaClient } from "@prisma/client";
 import dotenv from "dotenv";
 import { router as drugRoutes } from "./routes/drugs.js";
 import { router as rashTypeRoutes } from "./routes/rashTypes.js";
@@ -10,26 +9,40 @@ import { router as associationRoutes } from "./routes/associations.js";
 import { router as assessRouter } from "./routes/assess.js";
 import { router as assessMultiRouter } from "./routes/assessMulti.js";
 import { router as pairRouter } from "./routes/pair.js";
-import { router as authRouter } from "./routes/auth.js";
+import { createAuth } from "./routes/auth.js";
 import { router as caseRoutes } from "./routes/cases.js";
 import { router as clinicalFeatureRoutes } from "./routes/clinicalFeatures.js";
 import { router as drugPatternRoutes } from "./routes/drugPatterns.js";
 
-dotenv.config();
+dotenv.config({ path: [".env.neon", ".env"] });
+
+const { PrismaClient } = /^postgres(?:ql)?:/.test(process.env.DATABASE_URL || "")
+  ? await import("../node_modules/.prisma/postgres/index.js")
+  : await import("@prisma/client");
 
 const app = express();
 const prisma = new PrismaClient();
+const auth = createAuth(prisma, process.env.NEON_AUTH_URL);
 
 app.use(cors());
 app.use(express.json());
 
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
+
 app.use("/api/drugs", drugRoutes(prisma));
-app.use("/api/rash-types", rashTypeRoutes(prisma));
-app.use("/api/associations", associationRoutes(prisma));
+app.use("/api/rash-types", rashTypeRoutes(prisma, auth));
+app.use("/api/associations", associationRoutes(prisma, auth));
 app.use("/api/assess", assessRouter(prisma));
 app.use("/api/assess-multi", assessMultiRouter(prisma));
 app.use("/api/pair", pairRouter(prisma));
-app.use("/api/auth", authRouter(prisma));
+app.use("/api/auth", auth.router);
 app.use("/api/cases", caseRoutes(prisma));
 app.use("/api/clinical-features", clinicalFeatureRoutes());
 app.use("/api/drug-patterns", drugPatternRoutes(prisma));
@@ -46,7 +59,7 @@ const PORT = process.env.PORT || 3001;
 
 async function main() {
   await prisma.$connect();
-  app.listen(PORT, () => {
+  app.listen(PORT, "0.0.0.0", () => {
     console.log(`Drug Rash Server running on port ${PORT}`);
   });
 }

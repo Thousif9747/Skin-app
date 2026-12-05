@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { assess } from "../utils/scoringEngine.js";
+import { buildClassPriors, inferAssociation } from "../utils/classPriors.js";
 import { checkInteractions } from "../utils/interactions.js";
 
 export function router(prisma) {
@@ -45,7 +46,10 @@ export function router(prisma) {
         include: { drug: true, rashType: true },
       });
 
-      const result = assess({ association, drugStartDate: drugStart, rashOnsetDate: rashOnset, systemicSymptoms: req.body.systemicSymptoms || [] });
+      const inference = association
+        ? null
+        : inferAssociation(await buildClassPriors(prisma), drugA, rashType);
+      const result = assess({ association, inference, drugStartDate: drugStart, rashOnsetDate: rashOnset, systemicSymptoms: req.body.systemicSymptoms || [] });
 
       // Check interaction
       const interactionResult = await checkInteractions([
@@ -60,6 +64,9 @@ export function router(prisma) {
         rashType: { id: rashType.id, name: rashType.name },
         probability: {
           isDocumented: !!association,
+          isInferred: !!result.isInferred,
+          evidenceBasis: result.evidenceBasis,
+          estimatedFor: inference ? drugA.genericName : null,
           label: result.probabilityLabel,
           score: result.probabilityScore,
           baseScore: result.details?.baseProbabilityScore,

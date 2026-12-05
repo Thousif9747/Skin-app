@@ -1,6 +1,6 @@
-import React, { useState, useContext } from "react";
+import React, { useContext } from "react";
 import { Routes, Route, Navigate, Link, NavLink, useLocation } from "react-router-dom";
-import { Menu, X, Stethoscope, LogOut } from "lucide-react";
+import { LogOut, ClipboardList, Search, Layers, Link2, History, Settings, UserRound } from "lucide-react";
 import { AuthContext } from "./context/AuthContext";
 import LoginPage from "./pages/auth/LoginPage";
 import AssessmentPage from "./pages/assessment/AssessmentPage";
@@ -10,115 +10,80 @@ import PatternsPage from "./pages/PatternsPage";
 import MultiAssessPage from "./pages/MultiAssessPage";
 import PairAssessPage from "./pages/PairAssessPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import PatientSummaryPage from "./pages/PatientSummaryPage";
 
 const linkClass = ({ isActive }) =>
-  `border-b-2 px-1 py-2 text-sm font-medium transition ${
+  `flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-center text-[10px] font-medium leading-tight transition sm:flex-row sm:gap-2 sm:px-3 sm:text-sm ${
     isActive
-      ? "border-blue-600 text-blue-700"
-      : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900"
+      ? "bg-blue-100 text-blue-900"
+      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
   }`;
 
 export default function App() {
-  const { user, isAuthenticated, logout } = useContext(AuthContext);
-  const [open, setOpen] = useState(false);
+  const { user, isAuthenticated, logout, sessionError } = useContext(AuthContext);
   const location = useLocation();
 
-  const close = () => setOpen(false);
   const links = (
     <>
-      <NavLink to="/assess" className={linkClass} onClick={close}>
-        Assessment
+      <NavLink to="/assess" className={linkClass}>
+        <ClipboardList size={18} aria-hidden="true" /> Assessment
       </NavLink>
-      <NavLink to="/patterns" className={linkClass} onClick={close}>
-        Drug → Rash
+      <NavLink to="/patterns" className={linkClass}>
+        <Search size={18} aria-hidden="true" /> Drug → Rash
       </NavLink>
-      <NavLink to="/multi" className={linkClass} onClick={close}>
-        Multi-drug
+      <NavLink to="/multi" className={linkClass}>
+        <Layers size={18} aria-hidden="true" /> Multi-drug
       </NavLink>
-      <NavLink to="/pair" className={linkClass} onClick={close}>
-        Pair Check
+      <NavLink to="/pair" className={linkClass}>
+        <Link2 size={18} aria-hidden="true" /> Pair Check
       </NavLink>
-      {isAuthenticated && user?.role === "ADMIN" && (
-        <NavLink to="/admin" className={linkClass} onClick={close}>
-          Admin Panel
-        </NavLink>
-      )}
-      <NavLink to="/cases" className={linkClass} onClick={close}>
-        Case History
+      <NavLink to="/cases" className={linkClass}>
+        <History size={18} aria-hidden="true" /> Case History
       </NavLink>
     </>
   );
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <nav className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Link to="/assess" onClick={close} className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <Stethoscope className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-base font-semibold text-slate-900">Drug Rash Probability</span>
+    <div className="app-shell min-h-screen bg-slate-50">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur no-print">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
+          <Link to="/assess" className="flex min-h-11 items-center gap-2">
+            <img src={`${import.meta.env.BASE_URL}mims-derma.svg`} alt="" width={32} height={32} className="size-8 shrink-0" />
+            <span className="text-lg font-bold tracking-tight text-slate-900">MIMS Derma</span>
           </Link>
-
-          <div className="hidden items-center gap-6 md:flex">{links}</div>
-
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="flex items-center gap-2">
+            <NavLink to="/patient-summary" aria-label="Patient summary" title="Patient summary" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-blue-800 hover:bg-blue-50">
+              <UserRound size={18} aria-hidden="true" />
+              <span className="hidden sm:inline">Patient summary</span>
+            </NavLink>
             {isAuthenticated ? (
               <>
-                <span className="max-w-[180px] truncate text-xs text-slate-500">{user?.email}</span>
-                <button
-                  onClick={logout}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
+                {user?.role === "ADMIN" && (
+                  <NavLink to="/admin" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                    <Settings size={16} aria-hidden="true" /> <span className="hidden sm:inline">Admin Panel</span>
+                  </NavLink>
+                )}
+                {sessionError && <span role="alert" className="text-sm text-red-700">{sessionError}</span>}
+                <button type="button" onClick={logout}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                  <LogOut size={16} aria-hidden="true" /> <span className="hidden sm:inline">Log out</span>
                 </button>
               </>
             ) : (
-              <NavLink
-                to="/auth"
-                onClick={close}
-                className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-blue-700"
-              >
+              <NavLink to="/auth" className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">
                 Login
               </NavLink>
             )}
           </div>
-
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-lg border border-slate-300 p-2 text-slate-700 md:hidden"
-            aria-expanded={open}
-            aria-label="Toggle navigation"
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
         </div>
+      </header>
 
-        {open && (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
-            <div className="flex flex-col gap-3">{links}</div>
-            <div className="mt-3 border-t border-slate-200 pt-3">
-              {isAuthenticated ? (
-                <button
-                  onClick={() => {
-                    logout();
-                    close();
-                  }}
-                  className="text-sm font-medium text-slate-700"
-                >
-                  Log out ({user?.email})
-                </button>
-              ) : (
-                <Link to="/auth" onClick={close} className="text-sm font-medium text-blue-700">
-                  Login
-                </Link>
-              )}
-            </div>
-          </div>
+      <main key={location.pathname} className="app-main mx-auto w-full min-w-0 max-w-6xl px-3 py-4 sm:px-6 sm:py-7 lg:px-8">
+        {import.meta.env.MODE === "demo" && (
+          <p className="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-2 text-sm text-blue-900">
+            Demo mode · Use fictional cases. Results are illustrative, and case history is stored in this browser.
+          </p>
         )}
-      </nav>
-
-      <main key={location.pathname} className="mx-auto max-w-4xl px-4 py-8">
         <Routes>
           <Route path="/" element={<Navigate to="/assess" replace />} />
           <Route path="/assess" element={<AssessmentPage />} />
@@ -135,8 +100,14 @@ export default function App() {
           />
           <Route path="/cases" element={<CaseHistoryPage />} />
           <Route path="/auth" element={<LoginPage />} />
+          <Route path="/patient-summary" element={<PatientSummaryPage />} />
         </Routes>
       </main>
+      <nav aria-label="Main navigation" className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur no-print">
+        <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1 px-1.5 py-1.5 sm:gap-2 sm:px-4">
+          {links}
+        </div>
+      </nav>
     </div>
   );
 }

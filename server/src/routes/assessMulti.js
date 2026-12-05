@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { assess } from "../utils/scoringEngine.js";
+import { buildClassPriors, inferAssociation } from "../utils/classPriors.js";
 import { checkInteractions } from "../utils/interactions.js";
 
 const LEVELS = ["Certain", "Probable", "Possible", "Unlikely", "Unrelated"];
@@ -46,6 +47,8 @@ export function router(prisma) {
         include: { drug: true, rashType: true },
       });
       const byKey = new Map(associations.map((a) => [`${a.drugId}|${a.rashTypeId}`, a]));
+      // One shared set of class priors for all undocumented pairs.
+      const priors = await buildClassPriors(prisma);
 
       const latencyDays = Math.round((rashOnset - drugStart) / (1000 * 60 * 60 * 24));
       const durationDays = Number.parseInt(duration, 10);
@@ -55,13 +58,16 @@ export function router(prisma) {
       for (const d of drugs) {
         for (const rt of rashTypes) {
           const association = byKey.get(`${d.id}|${rt.id}`) || null;
-          const r = assess({ association, drugStartDate: drugStart, rashOnsetDate: rashOnset, systemicSymptoms });
+          const inference = association ? null : inferAssociation(priors, d, rt);
+          const r = assess({ association, inference, drugStartDate: drugStart, rashOnsetDate: rashOnset, systemicSymptoms });
           pairs.push({
             drugId: d.id,
             drugName: d.genericName,
             rashTypeId: rt.id,
             rashTypeName: rt.name,
             isDocumented: r.isDocumented,
+            isInferred: r.isInferred,
+            evidenceBasis: r.evidenceBasis,
             probabilityLabel: r.probabilityLabel,
             probabilityScore: r.probabilityScore,
             level: r.level,
@@ -87,11 +93,14 @@ export function router(prisma) {
       });
 
       const documented = pairs.filter((p) => p.isDocumented);
-      const top = documented[0] || null;
+      // Any scored pair (documented or class-based estimate) can lead when no
+      // documented pair exists for the selected morphologies.
+      const scored = pairs.filter((p) => p.level >= 0);
+      const top = scored[0] || null;
 
       // ---- attribution: which drugs compete for this morphology ----
       const attribution = {};
-      for (const p of documented) {
+      for (const p of scored) {
         if (!attribution[p.rashTypeId]) attribution[p.rashTypeId] = [];
         attribution[p.rashTypeId].push(p);
       }
@@ -109,7 +118,7 @@ export function router(prisma) {
       // ---- combined attribution probability ----
       let combined = {
         label: "Unknown / Not established",
-        basis: "No documented association between any selected drug and morphology",
+        basis: "No scored association between any selected drug and morphology",
         driver: null,
         upliftApplied: false,
       };
@@ -129,7 +138,7 @@ export function router(prisma) {
 
         combined = {
           label: LEVELS[level],
-          basis: `Best single pair: ${top.drugName} + ${top.rashTypeName} (${top.probabilityLabel})`,
+          basis: `Best single pair: ${top.drugName} + ${top.rashTypeName} (${top.probabilityLabel}${top.isInferred ? ", class-based estimate" : ""})`,
           driver: { drugId: top.drugId, drugName: top.drugName, rashTypeId: top.rashTypeId, rashTypeName: top.rashTypeName },
           competitors: competitors.filter((c) => c.isDocumented).map((c) => c.drugName),
           upliftApplied: combined.upliftApplied,
@@ -159,6 +168,7 @@ export function router(prisma) {
         morphologies: rashTypes.map((t) => ({ id: t.id, name: t.name })),
         pairs,
         documentedPairs: documented.length,
+        inferredPairs: pairs.filter((p) => p.isInferred).length,
         totalPairs: pairs.length,
         ambiguous,
         combined,

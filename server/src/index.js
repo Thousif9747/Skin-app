@@ -64,9 +64,15 @@ async function main() {
   });
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Only open a port when this file is run directly (local dev / Render / Docker).
+// On Vercel the same Express app is imported by the serverless handler, which
+// must not start its own listener.
+const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}
 
 export { app, prisma };

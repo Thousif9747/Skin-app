@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import fs from "node:fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -50,10 +51,15 @@ app.use("/api/drug-patterns", drugPatternRoutes(prisma));
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, "../../client/dist");
 
-app.use(express.static(clientDist));
-app.get("*", (req, res) => {
-  res.sendFile(path.join(clientDist, "index.html"));
-});
+// Local / single-process mode serves the built client from the same Express
+// app. On Vercel the client is a separate service and only /api/* reaches this
+// server, so serve static files only when the build output actually exists.
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
+}
 
 const PORT = process.env.PORT || 3001;
 
@@ -76,3 +82,4 @@ if (isMainModule) {
 }
 
 export { app, prisma };
+export default app;

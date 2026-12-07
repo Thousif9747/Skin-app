@@ -6,21 +6,40 @@ export function createAuth(prisma, authUrl) {
   const jwks = authUrl && createRemoteJWKSet(new URL(`${authUrl.replace(/\/$/, "")}/.well-known/jwks.json`));
 
   async function requireUser(req, res, next) {
-    if (!jwks) return res.status(503).json({ error: "Authentication is unavailable." });
     const token = req.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     if (!token) return res.status(401).json({ error: "Sign in to continue." });
 
     let subject;
-    try {
-      const { payload } = await jwtVerify(token, jwks, {
-        issuer,
-        audience: issuer,
-        algorithms: ["EdDSA"],
-        requiredClaims: ["sub", "exp"],
-      });
-      subject = payload.sub;
-    } catch {
-      return res.status(401).json({ error: "Invalid or expired session." });
+    if (token.split(".").length === 3) {
+      // JWT issued by Neon Auth (EdDSA, verified against JWKS).
+      if (!jwks) return res.status(503).json({ error: "Authentication is unavailable." });
+      try {
+        const { payload } = await jwtVerify(token, jwks, {
+          issuer,
+          audience: issuer,
+          algorithms: ["EdDSA"],
+          requiredClaims: ["sub", "exp"],
+        });
+        subject = payload.sub;
+      } catch {
+        return res.status(401).json({ error: "Invalid or expired session." });
+      }
+    } else {
+      // Opaque Better Auth session token. The SPA sends this cross-origin,
+      // where the session cookie may be blocked by the browser, so it cannot
+      // rely on the /token endpoint. Resolve it against neon_auth.session.
+      try {
+        const [sessionUser] = await prisma.$queryRaw`
+          SELECT u.id AS id FROM neon_auth.session s
+          JOIN neon_auth."user" u ON u.id = s."userId"
+          WHERE s.token = ${token} AND s."expiresAt" > CURRENT_TIMESTAMP
+            AND (u."banned" IS NOT TRUE OR u."banExpires" <= CURRENT_TIMESTAMP)
+        `;
+        if (!sessionUser) return res.status(401).json({ error: "Invalid or expired session." });
+        subject = sessionUser.id;
+      } catch {
+        return res.status(503).json({ error: "Authentication is unavailable." });
+      }
     }
 
     try {

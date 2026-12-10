@@ -151,9 +151,9 @@ export default function AssessmentPage() {
     <div className="space-y-4 sm:space-y-6">
       <header className="assessment-hero relative isolate flex min-h-40 items-center overflow-hidden rounded-2xl border border-blue-100 sm:min-h-48">
         <div className="z-10 w-[72%] py-5 pl-4 sm:w-2/3 sm:py-8 sm:pl-8">
-          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">Drug Rash Assessment</h1>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">ADR Genie</h1>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-700 sm:text-base">
-            Assess whether a medication is associated with a reported rash.
+            AI-assisted drug reaction assessment
           </p>
         </div>
         <img src={`${import.meta.env.BASE_URL}doctor-assessment.webp`} alt="" aria-hidden="true"

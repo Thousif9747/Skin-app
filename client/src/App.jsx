@@ -51,7 +51,7 @@ export default function App() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
           <Link to="/assess" className="flex min-h-11 items-center gap-2">
             <img src={`${import.meta.env.BASE_URL}mims-derma.svg`} alt="" width={32} height={32} className="size-8 shrink-0" />
-            <span className="text-lg font-bold tracking-tight text-slate-900">ADR Genie</span>
+            <span className="text-lg font-bold tracking-tight text-slate-900">MIMS Derma</span>
           </Link>
           <div className="flex items-center gap-2">
             <NavLink to="/patient-summary" aria-label="Patient summary" title="Patient summary" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-blue-800 hover:bg-blue-50">

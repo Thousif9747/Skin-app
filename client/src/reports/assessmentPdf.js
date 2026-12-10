@@ -84,7 +84,7 @@ export function createAssessmentPdf(result, context = {}) {
   const details = result.details || {};
   const resolution = result.resolution || {};
   pdf.setProperties({ title });
-  text("ADR Genie", { bold: true, size: 11 });
+  text("MIMS Derma", { bold: true, size: 11 });
   y += 5;
   text(title, { bold: true, size: 19 });
   if (isDemo) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 
-const APP_NAME = "ADR Genie";
+const APP_NAME = "MIMS Derma";
 
 /**
  * Full-screen logo reveal shown once when the app link is opened.
@@ -34,7 +34,7 @@ export default function LogoReveal() {
   return (
     <div
       role="status"
-      aria-label="ADR Genie loading"
+      aria-label="MIMS Derma loading"
       onClick={() => setLeaving(true)}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 overflow-hidden bg-slate-50 transition-opacity duration-500 ${
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
@@ -82,7 +82,7 @@ export default function LogoReveal() {
             </span>
           ))}
         </p>
-        <p className="logo-reveal-tagline mt-1 px-4 text-sm font-medium text-slate-500">AI-assisted drug reaction assessment</p>
+        <p className="logo-reveal-tagline mt-1 text-sm font-medium text-slate-500">Drug Rash Assessment</p>
       </div>
 
       {/* Progress bar */}

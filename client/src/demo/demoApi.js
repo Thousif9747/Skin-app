@@ -111,7 +111,7 @@ function handle(path, input, query) {
       drugA: { name: drugA.genericName, class: drugA.drugClass },
       drugB: { name: drugB.genericName, class: drugB.drugClass },
       rashType: rash,
-      probability: { label: [drugA, drugB].some((drug) => examples[drug.id] === rash.id) ? "Possible" : unknown, latencyDays: details.latencyDays },
+      probability: rash && { label: [drugA, drugB].some((drug) => examples[drug.id] === rash.id) ? "Possible" : unknown, latencyDays: details.latencyDays },
       chronology: `The entered onset is ${details.latencyDays} day(s) after medication start. The probability label is illustrative.`,
       interactionAvailable: false,
     };

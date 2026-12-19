@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useContext } from "react";
 import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search, X, AlertTriangle, Clock3, ShieldAlert, Info, ShieldCheck } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Search, X, AlertTriangle, Clock3, ShieldAlert, Info } from "lucide-react";
 import { ApiContext } from "../context/ApiContext";
 import Disclaimer from "../components/Disclaimer";
 import ReportPdfButton from "../components/ReportPdfButton";
@@ -24,7 +24,7 @@ const SYMPTOM_OPTIONS = [
 export default function PairAssessPage() {
   const apiBase = useContext(ApiContext);
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
 
   const [drugs, setDrugs] = useState([]);
   const [rashTypes, setRashTypes] = useState([]);
@@ -32,6 +32,7 @@ export default function PairAssessPage() {
   const [searchB, setSearchB] = useState("");
   const [drugA, setDrugA] = useState(null); // {id, name}
   const [drugB, setDrugB] = useState(null); // {id, name}
+  const [includeRash, setIncludeRash] = useState(() => Boolean(params.get("rash")));
   const [rashTypeId, setRashTypeId] = useState("");
   const [systemicSymptoms, setSymptoms] = useState([]);
   const [duration, setDuration] = useState("");
@@ -88,16 +89,17 @@ export default function PairAssessPage() {
     setError("");
 
     if (!drugA || !drugB) { setError("Please select both drugs."); return; }
-    if (!rashTypeId) { setError("Please select a rash morphology."); return; }
-    if (!drugStartDate || !rashOnsetDate) { setError("Both dates are required."); return; }
-    if (dateError) { setError(dateError); return; }
+    if (includeRash && !rashTypeId) { setError("Please select a rash morphology."); return; }
+    if (includeRash && (!drugStartDate || !rashOnsetDate)) { setError("Both dates are required."); return; }
+    if (includeRash && dateError) { setError(dateError); return; }
 
+    setResult(null);
     setLoading(true);
     try {
       const { data } = await axios.post(`${apiBase}/pair`, {
         drugA: drugA.id,
         drugB: drugB.id,
-        rashTypeId,
+        rashTypeId: includeRash ? rashTypeId : undefined,
         systemicSymptoms,
         duration,
         drugStartDate,
@@ -121,9 +123,9 @@ export default function PairAssessPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Drug Pair Assessment</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Drug Interaction Check</h1>
         <p className="mt-1 max-w-2xl text-slate-600">
-          Pick two drugs, one rash morphology, and optional symptoms/dates. Returns one interaction + probability.
+          Check whether taking two medications together may change how either one works or increase the risk of side effects.
         </p>
       </header>
 
@@ -138,7 +140,7 @@ export default function PairAssessPage() {
               {drugA ? (
                 <div className="flex w-full items-center justify-between rounded-lg border border-blue-400 bg-blue-50 pl-10 pr-3 py-2.5">
                   <span className="font-medium text-slate-900">{drugA.name}</span>
-                  <button type="button" onClick={() => { setDrugA(null); setSearchA(""); }} className="rounded p-1 text-slate-400 hover:bg-blue-100 hover:text-red-600">
+                  <button type="button" onClick={() => { setResult(null); setDrugA(null); setSearchA(""); }} className="rounded p-1 text-slate-400 hover:bg-blue-100 hover:text-red-600">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -175,7 +177,7 @@ export default function PairAssessPage() {
               {drugB ? (
                 <div className="flex w-full items-center justify-between rounded-lg border border-blue-400 bg-blue-50 pl-10 pr-3 py-2.5">
                   <span className="font-medium text-slate-900">{drugB.name}</span>
-                  <button type="button" onClick={() => { setDrugB(null); setSearchB(""); }} className="rounded p-1 text-slate-400 hover:bg-blue-100 hover:text-red-600">
+                  <button type="button" onClick={() => { setResult(null); setDrugB(null); setSearchB(""); }} className="rounded p-1 text-slate-400 hover:bg-blue-100 hover:text-red-600">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -203,6 +205,15 @@ export default function PairAssessPage() {
             </div>
           </section>
 
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input type="checkbox" checked={includeRash} disabled={loading} onChange={(event) => {
+              setIncludeRash(event.target.checked);
+              setResult(null);
+            }} />
+            Include a rash assessment
+          </label>
+
+          {includeRash && <>
           <section>
             <h2 className="mb-2 text-lg font-semibold text-slate-900">Rash Morphology</h2>
             <select
@@ -257,10 +268,12 @@ export default function PairAssessPage() {
             </Notice>
           )}
 
+          </>}
+
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !drugA || !drugB || drugA.id === drugB.id}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {loading ? (
@@ -282,9 +295,10 @@ export default function PairAssessPage() {
 
       {result && (
         <div className="space-y-6">
-          <Card className={`border-2 ${probStyle.panel} p-5`}>
+          <InteractionResult result={result} />
+          {result.probability && <Card className={`border-2 ${probStyle.panel} p-5`}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-semibold text-slate-900">Pair Result</h2>
+              <h2 className="text-xl font-semibold text-slate-900">Rash assessment</h2>
               <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${probStyle.chip}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${probStyle.dot}`} />
                 {p.label || "Unknown"}
@@ -294,6 +308,7 @@ export default function PairAssessPage() {
             <div className="grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
               <p><span className="font-semibold">Drug A:</span> {result.drugA?.name} — {result.drugA?.class || "class not recorded"}</p>
               <p><span className="font-semibold">Drug B:</span> {result.drugB?.name} — {result.drugB?.class || "class not recorded"}</p>
+              {p.estimatedFor && <p><span className="font-semibold">Medication assessed:</span> {p.estimatedFor}</p>}
               <p><span className="font-semibold">Rash:</span> {result.rashType?.name}</p>
               <p><span className="font-semibold">Score:</span> {p.score ?? "—"}{p.baseScore != null ? ` (base ${p.baseScore})` : ""}</p>
               {p.onsetWindow && <p><span className="font-semibold">Typical onset:</span> {p.onsetWindow}</p>}
@@ -313,42 +328,60 @@ export default function PairAssessPage() {
               <p className="mt-1 text-sm leading-6 text-slate-700">{result.systemic}</p>
             )}
 
-            {result.interaction?.present ? (
-              <div className="mt-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-                    <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                    {result.interaction.severityLabel || "Interaction found"}
-                  </span>
-                  <span className="text-xs text-slate-500">{result.interaction.drugA} + {result.interaction.drugB}</span>
-                </div>
-                {(result.interaction.noteSentences || []).length > 0 ? (
-                  result.interaction.noteSentences.map((s, i) => (
-                    <p key={i} className="mt-1.5 text-sm leading-6 text-slate-700">{s}</p>
-                  ))
-                ) : (
-                  <p className="mt-1 text-sm leading-6 text-slate-600">Interaction described in FDA labelling; no skin-specific sentence extracted.</p>
-                )}
-                {result.interaction.matchedVia?.length > 0 && (
-                  <p className="mt-2 text-xs text-slate-500">Matched via openFDA label: {result.interaction.matchedVia.join(", ")}</p>
-                )}
-              </div>
-            ) : (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <ShieldCheck className="h-5 w-5 text-slate-500" aria-hidden="true" />
-                <p className="text-sm text-slate-600">
-                  {result.interactionAvailable === false
-                    ? "Interactions could not be checked against FDA labelling. This is not a finding of no interactions."
-                    : "No skin-relevant interaction for this pair in FDA labelling."}
-                </p>
-              </div>
-            )}
-          </Card>
+          </Card>}
 
-          <ReportPdfButton result={result} details={result.reportDetails} />
+          {result.probability && <ReportPdfButton result={result} details={result.reportDetails} />}
           <Disclaimer />
         </div>
       )}
     </div>
+  );
+}
+
+function InteractionResult({ result }) {
+  const { interaction, interactionCoverage } = result;
+  const checked = result.interactionLabelsChecked ?? 0;
+  const title = interaction?.present
+    ? "Interaction evidence found"
+    : checked ? "No matching interaction found in the sources checked" : "Interaction screening unavailable";
+  const Icon = interaction?.present ? ShieldAlert : Info;
+
+  return (
+    <Card className="space-y-4 p-5" aria-live="polite">
+      <div>
+        <h2 className="flex items-center gap-2 text-xl font-semibold text-slate-900">
+          <Icon className="h-5 w-5 text-amber-700" aria-hidden="true" />
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-slate-700">{result.drugA.name} + {result.drugB.name}</p>
+      </div>
+      <p className="text-sm text-slate-600">
+        FDA interaction sections checked for {checked} of 2 medications.
+        {interactionCoverage < 100 && checked > 0 && " Label coverage is partial."}
+        {" Use a comprehensive interaction reference to confirm findings before making treatment decisions."}
+      </p>
+      {interaction?.sources?.includes("curated") && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+          <h3 className="font-semibold">Curated skin interaction rule</h3>
+          {interaction.curatedNote && <p>{interaction.curatedNote}</p>}
+          {interaction.curatedSource && <p className="mt-1">Source {interaction.curatedSource}</p>}
+        </div>
+      )}
+      {interaction?.labelEvidence?.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="font-semibold text-slate-900">openFDA label evidence</h3>
+          <p className="text-sm text-slate-600">
+            {interaction.matchedAs === "class" ? "Matched through a medication class." : "Matched by medication or ingredient name."}
+            {interaction.skinTerms?.length > 0 && " A matching excerpt includes skin-reaction wording."}
+          </p>
+          {interaction.labelEvidence.map(({ label, sentence }, index) => (
+            <blockquote key={index} className="rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700">
+              <p className="font-medium">{label} label</p>
+              <p>{sentence}</p>
+            </blockquote>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }

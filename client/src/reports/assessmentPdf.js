@@ -15,7 +15,7 @@ function referencesFields(references) {
 
 function interactionFields(entry) {
   return [
-    ["Severity", entry.severityLabel || entry.severity],
+    ["Evidence category", entry.severityLabel || entry.severity],
     ["Evidence", entry.severityBasis],
     ["Label match", entry.namedAs || entry.matchedAs],
     ["Matched phrases", list(entry.matchedPhrases)],
@@ -158,10 +158,10 @@ export function createAssessmentPdf(result, context = {}) {
     ]);
     section("Drug interaction check", [
       ["FDA label coverage", result.interactionCoverage == null ? null : `${result.interactionCoverage}%`],
-      ["Outcome", result.interactionAvailable === false
+      ["Outcome", result.interaction?.present ? "Interaction evidence found."
+        : result.interactionAvailable === false
         ? result.interactionUnavailableReason || "Live interaction check unavailable."
-        : result.interaction?.present ? "Interaction described in product labelling."
-          : result.interactionAvailable ? "No skin-relevant interaction found in the labels checked." : null],
+        : result.interactionAvailable ? "No matching interaction found in the sources checked." : null],
       ...(result.interaction?.present ? interactionFields(result.interaction) : []),
     ]);
   } else if (multi) {

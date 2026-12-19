@@ -152,7 +152,7 @@ export function router(prisma) {
       // ---- drug-drug interactions (skin scoped) ----
       let interactions = { pairs: [], sources: null, available: false };
       try {
-        interactions = await checkInteractions(drugs.map((d) => ({ ...d, brandNames: (d.brandNames || "").split(",").filter(Boolean) })));
+        interactions = await checkInteractions(drugs.map((d) => ({ ...d, brandNames: (d.brandNames || "").split(",").filter(Boolean) })), prisma);
       } catch {
         interactions = {
           pairs: [], available: false, coverage: 0,

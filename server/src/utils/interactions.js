@@ -1,5 +1,5 @@
 /**
- * Drug-drug interaction checking, scoped to CUTANEOUS reactions.
+ * Drug-drug interaction screening with a separate cutaneous relevance flag.
  *
  * IMPORTANT PROVENANCE NOTE
  * -------------------------
@@ -18,9 +18,8 @@
  *     carry a Drug Interactions section. Free, official, no key required.
  *     This is the recommended public replacement for the withdrawn dataset.
  *
- * A pair is reported as SKIN-RELEVANT only when the label text discussing the
- * interaction also mentions a cutaneous reaction. Generic pharmacological
- * interactions (absorption, CYP induction) are not surfaced as rash findings.
+ * A label match carries a skin relevance flag when a matching excerpt also
+ * contains cutaneous wording. Other pharmacological matches remain visible.
  */
 
 const RXNORM = "https://rxnav.nlm.nih.gov/REST";
@@ -248,7 +247,7 @@ async function interactionsLabel(drug) {
     const url = `${OPENFDA}?search=openfda.generic_name:%22${encodeURIComponent(n)}%22&limit=1`;
     let j = await get(url);
     if (!j) j = await get(url); // one retry for a transient failure
-    const block = j?.results?.[0]?.drug_interactions?.[0] || null;
+    const block = j?.results?.[0]?.drug_interactions?.filter(Boolean).join("\n") || null;
     if (block) {
       labelCache.set(n, block);
       return { block, matchedVia: n === primary ? null : n };
@@ -336,7 +335,8 @@ function labelMentions(labelText, otherDrug) {
   const ingredients = splitIngredients(nm);
 
   for (const p of labelPhrases(otherDrug)) {
-    if (!t.includes(p)) continue;
+    const phrase = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!new RegExp(`\\b${phrase}(?:s|es)?\\b`).test(t)) continue;
     // "named" = the label names this drug, or a named INGREDIENT of a
     // combination product (e.g. "amoxicillin" inside "amoxicillin/clavulanate").
     // Only a class term (e.g. "penicillin") is weaker evidence.
@@ -364,7 +364,7 @@ const drugBrands = (d) => (Array.isArray(d?.brandNames) ? d.brandNames : String(
  * @param {Array<{id,name?,genericName?,brandNames?:string[]|string}>} drugs
  * @returns {Promise<{pairs:Array, available:boolean, sources:object}>}
  */
-export async function checkInteractions(drugs) {
+export async function checkInteractions(drugs, prisma) {
   if (!Array.isArray(drugs) || drugs.length < 2) {
     return {
       pairs: [], checked: 0, requested: 0, available: false, coverage: 0,
@@ -385,9 +385,7 @@ export async function checkInteractions(drugs) {
   // Curated rules (highest priority)
   let rules = [];
   try {
-    const { PrismaClient } = await import("@prisma/client");
-    const prisma = globalThis.__prisma || (globalThis.__prisma = new PrismaClient());
-    rules = await prisma.skinInteractionRule.findMany();
+    if (prisma) rules = await prisma.skinInteractionRule.findMany();
   } catch {
     rules = [];
   }
@@ -427,58 +425,30 @@ export async function checkInteractions(drugs) {
       if (rule) {
         pair.sources.push("curated");
         pair.severity = rule.severity;
+        pair.curatedNote = rule.clinicalNote;
+        pair.curatedSource = rule.source;
         pair.note = rule.clinicalNote;
         pair.rashRelevance = rule.rashRelevance;
         pair.skinRelevant = true;
         pair.verified = String(rule.verified) === "true";
       }
 
-      // 2. FDA label cross-mention, either direction
-      const aMentions = labelMentions(labels.get(A.id), B);
-      const bMentions = labelMentions(labels.get(B.id), A);
-      if (aMentions || bMentions) {
+      // Keep the partner reference and any skin wording in the same excerpt.
+      const evidence = [[A, B], [B, A]].flatMap(([labelDrug, partner]) =>
+        (labels.get(labelDrug.id) || "").split(/(?<=\.)\s+|\r?\n/)
+          .map((sentence) => ({ sentence: sentence.trim(), match: labelMentions(sentence, partner), label: labelDrug.name }))
+          .filter(({ match }) => match)
+      );
+      if (evidence.length) {
         pair.sources.push("openfda-label");
-        pair.namedAs = aMentions?.strength === "named" || bMentions?.strength === "named" ? "named" : "class";
-        pair.matchedPhrases = [aMentions?.phrase, bMentions?.phrase].filter(Boolean);
-        const text = [labels.get(A.id), labels.get(B.id)].filter(Boolean).join(" ");
-        const terms = mentionsSkin(text);
-        pair.skinRelevant = pair.skinRelevant || terms.length > 0;
-        pair.skinTerms = [...new Set([...pair.skinTerms, ...terms])];
-        if (!pair.note) {
-          // Prefer the label that both mentions the partner drug AND carries
-          // skin-reaction wording — that sentence is the clinically useful one.
-          // Falling back to the first generic match produced misleading excerpts.
-          const candidates = [
-            { text: labels.get(A.id), other: B },
-            { text: labels.get(B.id), other: A },
-          ].filter((c) => c.text && labelMentions(c.text, c.other));
-
-          const withSkin = candidates.find((c) => mentionsSkin(c.text).length > 0);
-          const chosen = withSkin || candidates[0];
-          const needle = chosen ? labelMentions(chosen.text, chosen.other)?.phrase : null;
-
-          if (chosen) {
-            const seg = chosen.text.replace(/\s+/g, " ");
-            const needle = chosen ? labelMentions(chosen.text, chosen.other)?.phrase : null;
-
-            // Extract the WHOLE sentence containing the partner reference, so the
-            // quote reads cleanly. A fixed character window cut mid-word
-            // ("owing drugs may increase...").
-            if (needle) {
-              const sentences = seg.split(/(?<=\.)\s+/);
-              const hit = sentences.find((s) => s.toLowerCase().includes(needle));
-              if (hit) {
-                pair.note = hit.trim().replace(/^\(\s*7[^)]*\)\s*/, "");
-                pair.noteSentences = sentences
-                  .filter((s) => CUTANEOUS_TERMS.some((k) => s.toLowerCase().includes(k)))
-                  .slice(0, 4)
-                  .map((s) => s.trim());
-              }
-            }
-            if (!pair.note) pair.note = excerptAround(seg, CUTANEOUS_TERMS);
-          }
-        }
-        if (!pair.severity) pair.severity = terms.length ? "moderate" : "low";
+        pair.namedAs = evidence.some(({ match }) => match.strength === "named") ? "named" : "class";
+        pair.matchedPhrases = [...new Set(evidence.map(({ match }) => match.phrase))];
+        const skinEvidence = evidence.filter(({ sentence }) => mentionsSkin(sentence).length > 0);
+        pair.skinTerms = [...new Set(skinEvidence.flatMap(({ sentence }) => mentionsSkin(sentence)))];
+        pair.skinRelevant ||= skinEvidence.length > 0;
+        pair.labelEvidence = [...skinEvidence, ...evidence.filter((item) => !skinEvidence.includes(item))].slice(0, 4);
+        pair.noteSentences = pair.labelEvidence.map(({ sentence }) => sentence);
+        pair.note ||= pair.noteSentences[0];
       }
 
       if (pair.sources.length) {
@@ -508,14 +478,14 @@ export async function checkInteractions(drugs) {
   const available = fetched > 0;
 
   return {
-    pairs: available ? pairs : [],
+    pairs,
     checked: fetched,
     requested,
     available,
     coverage: requested ? Math.round((fetched / requested) * 100) : 0,
     unavailableReason: available
       ? null
-      : "The FDA label service could not be reached, so interactions were not checked. This is NOT a finding of no interactions.",
+      : "No drug interaction sections could be retrieved from openFDA.",
     sources: {
       curated: "available",
       openfda: available ? "available" : "UNREACHABLE",

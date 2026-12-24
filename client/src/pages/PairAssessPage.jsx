@@ -23,7 +23,6 @@ const SYMPTOM_OPTIONS = [
 
 export default function PairAssessPage() {
   const apiBase = useContext(ApiContext);
-  const navigate = useNavigate();
   const [params] = useSearchParams();
 
   const [drugs, setDrugs] = useState([]);
